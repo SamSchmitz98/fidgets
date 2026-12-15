@@ -2,6 +2,8 @@
 
 Tiny desktop toys that float over whatever you're doing (DnD session, a call, a long read). Low focus, nothing to win.
 
+Windows desktop app built with Electron. Needs [Node.js](https://nodejs.org) 18+.
+
 ```
 npm install
 npm start
@@ -33,9 +35,23 @@ Alt+Tab is reserved by Windows and can't be intercepted by an app, hence Tab and
 
 1. Create `src/fidgets/foo.js` exporting a class with `constructor(w, h)`, `resize(w, h)`, `update(dt, keys)` (`keys` is a `Set` of `KeyboardEvent.code`), `draw(ctx)` and a `hint` string.
 2. Register it in `REGISTRY` in `src/renderer.js` and in `FIDGETS` in `src/main.js`.
+3. Optional hooks: `pause()` / `resume()` (overlay hidden / shown) and `destroy()` (switched away or reset), useful if you hold resources like a screen capture.
 
 ## Notes
 
+- Windows only so far. The glass bubble's capture exclusion needs Windows 10 version 2004 or later; on older versions the overlay can't hide itself from the capture and the bubble will show a feedback loop.
+- "Start with Windows" registers the app you launched: when run from source it records this folder, so keep the repo where it is (or move it and re-tick the box).
 - The overlay covers the display the mouse is on. It needs keyboard focus for WASD, and a game in true exclusive fullscreen may refuse to yield it; borderless windowed works.
 - The overlay is excluded from screen capture (needed for the glass bubble), so screenshots and screen shares won't show the fidgets.
 - Your click is consumed by the overlay, it does not pass through to the app underneath.
+
+## Debugging
+
+Two environment variables, both optional:
+
+- `FIDGET_START=<id>` opens on a given fidget (`ball`, `ship`, `pendulum`, `lens`).
+- `FIDGET_DEBUG=<file>` appends the renderer's console output to a file, handy since the overlay has no devtools.
+
+## License
+
+[MIT](LICENSE)

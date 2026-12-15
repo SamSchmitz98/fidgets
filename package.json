@@ -9,5 +9,17 @@
   },
   "devDependencies": {
     "electron": "^33.0.0"
-  }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SamSchmitz98/fidgets.git"
+  },
+  "keywords": [
+    "electron",
+    "overlay",
+    "fidget",
+    "desktop-toy",
+    "windows"
+  ]
 }

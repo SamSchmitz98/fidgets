@@ -15,6 +15,7 @@ let id = 'ball';
 let w = 0;
 let h = 0;
 let hintUntil = 0;
+let active = true; // false while the overlay is hidden, so we don't burn CPU/GPU
 let last = performance.now();
 
 function resize() {
@@ -61,9 +62,13 @@ window.fidgetHost.onFidget((next) => { if (next !== id || !fidget) setFidget(nex
 window.fidgetHost.onShown(() => {
   hintUntil = performance.now() + 3500;
   keys.clear();
+  active = true;
   if (fidget && fidget.resume) fidget.resume();
 });
-window.fidgetHost.onHidden(() => { if (fidget && fidget.pause) fidget.pause(); });
+window.fidgetHost.onHidden(() => {
+  active = false;
+  if (fidget && fidget.pause) fidget.pause();
+});
 
 function hint(now) {
   const left = hintUntil - now;
@@ -80,6 +85,7 @@ function hint(now) {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  if (!active) { requestAnimationFrame(frame); return; }
   ctx.clearRect(0, 0, w, h);
   if (fidget) {
     fidget.update(dt, keys);

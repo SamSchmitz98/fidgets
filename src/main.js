@@ -22,7 +22,15 @@ let win = null;
 let tray = null;
 let current = Math.max(0, FIDGETS.findIndex((f) => f.id === process.env.FIDGET_START));
 
-if (!app.requestSingleInstanceLock()) app.quit();
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
+
+// Launch-at-login settings. When run from source (`npm start`) the bare
+// electron.exe would start with no app to load, so register it with the app
+// folder as an argument.
+function loginOptions() {
+  return app.isPackaged ? {} : { path: process.execPath, args: [app.getAppPath()] };
+}
 
 function trayIcon() {
   // Drawn in code so there are no asset files: a filled teal circle.
@@ -121,8 +129,8 @@ function buildMenu() {
     {
       label: 'Start with Windows',
       type: 'checkbox',
-      checked: app.getLoginItemSettings().openAtLogin,
-      click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }),
+      checked: app.getLoginItemSettings(loginOptions()).openAtLogin,
+      click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, ...loginOptions() }),
     },
     { label: `Toggle: ${KEY_TOGGLE}`, enabled: false },
     { label: 'Quit', click: () => app.quit() },
@@ -131,6 +139,7 @@ function buildMenu() {
 }
 
 app.whenReady().then(() => {
+  if (!gotLock) return; // a second copy is quitting; don't build a window
   createWindow();
 
   tray = new Tray(trayIcon());

@@ -1,9 +1,8 @@
 // A liquid glass bubble you can push around the screen. It refracts whatever is
 // actually under it: the main process hides this overlay from screen capture,
-// so a live capture of the desktop shows the real windows beneath. The bubble
-// is a wide-angle lens (mild magnification in the middle, heavy warping and a
-// little colour fringing toward the rim). If capture is unavailable it falls
-// back to a plain glass bubble.
+// so a live capture of the desktop shows the real windows beneath. The middle
+// is nearly 1:1; the rim bends hard with a little colour fringing. If capture
+// is unavailable it falls back to a plain glass bubble.
 const BASE_R = 150;     // px
 const ACCEL = 2400;     // px/s^2
 const DRAG = 2.0;       // per second
@@ -26,7 +25,6 @@ uniform vec2 uCenter;     // bubble centre, css px, screen space
 uniform vec2 uRadii;      // radius along / across the stretch axis
 uniform float uAngle;
 uniform float uDpr;
-uniform float uTime;
 
 vec2 rot(vec2 v, float a) {
   float c = cos(a), s = sin(a);
@@ -111,7 +109,6 @@ export class Lens {
   constructor(w, h) {
     this.hint = 'arrows / WASD push the bubble · hold Space to inflate it';
     this.gl = null;
-    this.ready = false;
     this.token = 0;
     this.dirty = false;
     this.lastUpload = 0;
@@ -165,7 +162,7 @@ export class Lens {
       this.gl = gl;
       this.tex = tex;
       this.u = {};
-      for (const n of ['uTex', 'uHave', 'uScreen', 'uOrigin', 'uSide', 'uCenter', 'uRadii', 'uAngle', 'uDpr', 'uTime']) {
+      for (const n of ['uTex', 'uHave', 'uScreen', 'uOrigin', 'uSide', 'uCenter', 'uRadii', 'uAngle', 'uDpr']) {
         this.u[n] = gl.getUniformLocation(prog, n);
       }
       this.haveTex = false;
@@ -298,7 +295,6 @@ export class Lens {
     gl.uniform2f(u.uRadii, along, across);
     gl.uniform1f(u.uAngle, this.angle);
     gl.uniform1f(u.uDpr, dpr);
-    gl.uniform1f(u.uTime, this.t);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     ctx.drawImage(this.canvas, ox, oy, side, side);
