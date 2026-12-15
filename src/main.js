@@ -1,13 +1,15 @@
 'use strict';
 const path = require('path');
 const {
-  app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, nativeImage,
+  app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, nativeImage, desktopCapturer,
 } = require('electron');
 
 // Keep in sync with the registry in renderer.js. Order = cycle order.
 const FIDGETS = [
   { id: 'ball', label: 'Bouncing ball' },
-  { id: 'ship', label: 'Asteroids ship' },
+  { id: 'ship', label: 'Ship' },
+  { id: 'pendulum', label: '3D pendulum' },
+  { id: 'lens', label: 'Glass bubble' },
 ];
 
 // Alt+Tab belongs to Windows and cannot be intercepted, so cycling uses
@@ -18,7 +20,7 @@ const KEY_PREV = 'Control+Alt+Left';
 
 let win = null;
 let tray = null;
-let current = 0;
+let current = Math.max(0, FIDGETS.findIndex((f) => f.id === process.env.FIDGET_START));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -55,8 +57,21 @@ function createWindow() {
     },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
+  // Hide the overlay from screen capture so the glass bubble can film the
+  // desktop underneath without seeing itself. (Screenshots won't include it.)
+  win.setContentProtection(true);
   win.setMenuBarVisibility(false);
+  if (process.env.FIDGET_DEBUG) {
+    const log = (m) => require('fs').appendFileSync(process.env.FIDGET_DEBUG, m + '\n');
+    log('main: window created, start=' + process.env.FIDGET_START);
+    win.webContents.on('console-message', (_e, _level, msg) => log('[renderer] ' + msg));
+    win.webContents.on('did-fail-load', (_e, code, desc) => log('did-fail-load ' + code + ' ' + desc));
+    win.webContents.on('render-process-gone', (_e, d) => log('render-process-gone ' + d.reason));
+    win.webContents.on('did-finish-load', () => log('did-finish-load'));
+  }
   win.loadFile(path.join(__dirname, 'index.html'));
+  // The first 'fidget' message can fire before the page has loaded; resend.
+  win.webContents.once('did-finish-load', sendFidget);
   win.on('closed', () => { win = null; });
 }
 
@@ -70,13 +85,14 @@ function showOverlay() {
   win.setBounds(display.bounds);
   sendFidget();
   win.show();
+  win.setContentProtection(true);
   win.focus();
   win.webContents.send('shown');
   buildMenu();
 }
 
 function hideOverlay() {
-  if (win && win.isVisible()) win.hide();
+  if (win && win.isVisible()) { win.webContents.send('hidden'); win.hide(); }
   buildMenu();
 }
 
@@ -126,6 +142,18 @@ app.whenReady().then(() => {
   globalShortcut.register(KEY_NEXT, () => select(current + 1));
   globalShortcut.register(KEY_PREV, () => select(current - 1));
 
+  ipcMain.handle('screen-source', async () => {
+    if (!win) return null;
+    const display = screen.getDisplayMatching(win.getBounds());
+    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
+    const src = sources.find((s) => s.display_id === String(display.id)) || sources[0];
+    if (!src) return null;
+    return {
+      id: src.id,
+      width: Math.round(display.size.width * display.scaleFactor),
+      height: Math.round(display.size.height * display.scaleFactor),
+    };
+  });
   ipcMain.on('hide', hideOverlay);
   ipcMain.on('cycle', (_e, dir) => select(current + (dir < 0 ? -1 : 1)));
 

@@ -1,9 +1,11 @@
 import { Ball } from './fidgets/ball.js';
 import { Ship } from './fidgets/ship.js';
+import { Pendulum } from './fidgets/pendulum.js';
+import { Lens } from './fidgets/lens.js';
 
 // Registry. To add a fidget: create a class with resize/update/draw, add it
 // here and to FIDGETS in main.js. See README.
-const REGISTRY = { ball: Ball, ship: Ship };
+const REGISTRY = { ball: Ball, ship: Ship, pendulum: Pendulum, lens: Lens };
 
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -27,6 +29,7 @@ function resize() {
 
 function setFidget(next) {
   id = next;
+  if (fidget && fidget.destroy) fidget.destroy();
   fidget = new REGISTRY[id](w, h);
   hintUntil = performance.now() + 3500;
 }
@@ -39,6 +42,13 @@ window.addEventListener('keydown', (e) => {
     window.fidgetHost.cycle(e.shiftKey ? -1 : 1);
     return;
   }
+  if (e.code === 'KeyR' && !e.repeat) {
+    // Reset: rebuild the current fidget from scratch.
+    if (fidget.destroy) fidget.destroy();
+    fidget = new REGISTRY[id](w, h);
+    keys.clear();
+    return;
+  }
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   keys.add(e.code);
 });
@@ -48,7 +58,12 @@ window.addEventListener('blur', () => keys.clear());
 window.addEventListener('pointerdown', () => window.fidgetHost.hide());
 
 window.fidgetHost.onFidget((next) => { if (next !== id || !fidget) setFidget(next); });
-window.fidgetHost.onShown(() => { hintUntil = performance.now() + 3500; keys.clear(); });
+window.fidgetHost.onShown(() => {
+  hintUntil = performance.now() + 3500;
+  keys.clear();
+  if (fidget && fidget.resume) fidget.resume();
+});
+window.fidgetHost.onHidden(() => { if (fidget && fidget.pause) fidget.pause(); });
 
 function hint(now) {
   const left = hintUntil - now;
@@ -58,7 +73,7 @@ function hint(now) {
   ctx.fillStyle = '#dff';
   ctx.font = '14px "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(fidget.hint + '  ·  Tab: next fidget  ·  click or Esc: close', w / 2, h - 36);
+  ctx.fillText(fidget.hint + '  ·  R: reset  ·  Tab: next fidget  ·  click or Esc: close', w / 2, h - 36);
   ctx.restore();
 }
 
