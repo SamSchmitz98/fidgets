@@ -1,0 +1,13 @@
+{
+  "name": "fidgets",
+  "version": "0.1.0",
+  "description": "Little desktop fidgets that float over whatever you're doing. Tray icon, global hotkey, click to dismiss.",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}
